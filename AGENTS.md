@@ -21,6 +21,7 @@ Read these before doing feature work:
 
 - `docs/ARCHITECTURE.md` for the schema, folder layout, authorization model and conventions.
 - `docs/PLAN.md` for the phased roadmap. Work through it in order and tick off tasks as you finish them.
+- `docs/CI.md` for what GitHub Actions checks on every PR. Keep `ci.yml` in step with the commands below.
 
 ## Stack
 

@@ -17,6 +17,8 @@ cd event_management_system
 
 Then open the folder in Orca and start Claude Code there.
 
+CI (`.github/workflows/ci.yml`) is already in place. It skips its checks until the Laravel app exists. Set up the `main` branch ruleset now, as described in `docs/CI.md`.
+
 ---
 
 ## Phase 1: Replace the plain-PHP app with Laravel
@@ -48,7 +50,8 @@ Branch: `chore/laravel-foundation`
   php artisan boost:install   # pick Claude Code and Codex/AGENTS.md
   ```
 - [ ] Add Larastan config (`phpstan.neon`, level 6 to start) if the kit didn't add one, and make `vendor/bin/phpstan analyse` pass.
-- [ ] Add a GitHub Actions workflow (`.github/workflows/ci.yml`) that runs Pint `--test`, PHPStan, `npm run types:check`, `npm run build` and `php artisan test` on every push and PR.
+- [ ] Delete the starter kit's `.github/workflows/tests.yml` (our `ci.yml` already runs the same checks, see `docs/CI.md`). Push and check that all CI jobs run and pass instead of being skipped.
+- [ ] Add the three CI jobs as required status checks in the `main` ruleset (steps in `docs/CI.md`).
 - [ ] Rewrite `README.md`: what the app is, stack, setup steps, demo accounts.
 - [ ] Open PR, check CI is green, merge.
 
