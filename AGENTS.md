@@ -30,7 +30,7 @@ Read these before doing feature work:
 - **Auth:** the Laravel React starter kit's built-in auth (Laravel Fortify). Do not hand-roll auth.
 - **Frontend:** Inertia.js v3 + React 19 + TypeScript, Tailwind CSS v4, shadcn/ui-style components from the starter kit.
 - **Routes in TS:** Laravel Wayfinder (typed route helpers). Never hard-code URLs in React.
-- **Database:** PostgreSQL 18 everywhere: local dev (self-hosted on the owner's Ubuntu machine, see `docs/POSTGRES_SETUP.md`), tests, CI and production. Eloquent uses the `pgsql` connection. Tests use a separate `ems_testing` database.
+- **Database:** PostgreSQL 18 everywhere: local dev (installed on the owner's everyday Ubuntu laptop, on `localhost`; see `docs/POSTGRES_SETUP.md`), tests, CI and production. Eloquent uses the `pgsql` connection. Tests use a separate `ems_testing` database.
 - **Tests:** Pest (feature tests first). **Quality:** Pint (PHP format), Larastan (static analysis), `tsc` and the kit's JS linter.
 
 > State at the time of writing: the repo still holds the old plain-PHP version. Phase 1 in `docs/PLAN.md` replaces it with the Laravel app. Until Phase 1 is merged, the commands below will not work.
