@@ -85,12 +85,12 @@ Nothing runs yet, so these are decisions about how security will work.
 - **Trade-off:** we maintain it ourselves.
 
 ### D-008: PostgreSQL everywhere, self-hosted for development
-- **Context:** the owner wants Postgres now, and to run the database server themselves on an Ubuntu laptop to learn server setup.
+- **Context:** the owner wants Postgres now, installed and run by themselves on their everyday Ubuntu laptop next to the app.
 - **Decision:** PostgreSQL 18 for local dev, tests (`ems_testing` database), CI (a Postgres service container) and production. Replaces D-005.
 - **Alternatives:** keep SQLite for dev and tests (simpler, but bugs that only happen on Postgres would slip through); run Postgres in Docker (easy to reset, but hides the server admin the owner wants to learn).
 - **Why:** dev, tests and production all behave the same. We can use Postgres features (`jsonb`, `inet`, full-text search). Running the server is a useful skill.
-- **Trade-off:** tests need a running Postgres and are a little slower than in-memory SQLite. The laptop has to be on and reachable to code.
-- **Security notes:** the app has its own `ems` role (not the superuser), passwords use `scram-sha-256`, and the port is only reachable over Tailscale. See `docs/POSTGRES_SETUP.md`.
+- **Trade-off:** tests need a running Postgres and are a little slower than in-memory SQLite.
+- **Security notes:** the app has its own `ems` role (not the superuser), passwords use `scram-sha-256`, and Postgres only listens on `localhost`. See `docs/POSTGRES_SETUP.md`.
 
 ## Logging and auditing
 

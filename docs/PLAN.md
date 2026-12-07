@@ -49,7 +49,7 @@ Branch: `chore/laravel-foundation`
 - [ ] Point Eloquent at Postgres. In `.env` **and** `.env.example` (without the real password):
   ```dotenv
   DB_CONNECTION=pgsql
-  DB_HOST=127.0.0.1        # or the laptop's Tailscale IP when coding from another machine
+  DB_HOST=127.0.0.1
   DB_PORT=5432
   DB_DATABASE=ems
   DB_USERNAME=ems
