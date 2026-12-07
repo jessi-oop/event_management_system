@@ -22,6 +22,7 @@ Read these before doing feature work:
 - `docs/ARCHITECTURE.md` for the schema, folder layout, authorization model and conventions.
 - `docs/PLAN.md` for the phased roadmap. Work through it in order and tick off tasks as you finish them.
 - `docs/CI.md` for what GitHub Actions checks on every PR. Keep `ci.yml` in step with the commands below.
+- `docs/devlog/` for what was built in each phase and why. Read the latest entry to catch up.
 
 ## Stack
 
@@ -89,6 +90,11 @@ A task is done only when `php artisan test`, `vendor/bin/pint --test`, `vendor/b
 - Type every page's props. Shared types live in `resources/js/types`.
 - Hide UI the user can't use, but never rely on that for security. The server's Policy is the real check.
 
+### Logging
+
+- Application logs: use `Log::` with a short message and an array of context. Never log passwords, tokens, or request bodies. See "Logging and auditing" in `docs/ARCHITECTURE.md`.
+- Security-relevant or business-critical changes go through `AuditLogger::log()`. If you add such a change, add the audit call and a test for it.
+
 ### Tests
 
 - Every new route gets a feature test covering: guest, attendee, organizer (owner and non-owner) and admin, where relevant.
@@ -101,6 +107,16 @@ A task is done only when `php artisan test`, `vendor/bin/pint --test`, `vendor/b
 - Small commits with clear messages in the imperative ("Add event registration policy").
 - Open a pull request per phase or feature. Don't push straight to `main`.
 - Run Pint and the tests before every commit.
+
+## Dev log (required for every phase)
+
+The owner of this repo is using it to learn. Before opening the PR that finishes a phase (or a sub-phase like 3a), write or update `docs/devlog/phase-NN-<name>.md` from `docs/devlog/_TEMPLATE.md`, and add a row to the index in `docs/devlog/README.md`. `/devlog` in Claude Code drafts it from the branch's diff.
+
+- Explain **what was added and why**, in plain language, for someone learning Laravel.
+- Give security, crucial logic, and architecture decisions their own sections, each pointing to the files (`path:line`) where it lives.
+- For every decision, say what the alternatives were and why this one won.
+- Be honest about shortcuts and known limits.
+- Link the dev log from the PR description.
 
 ## When unsure
 

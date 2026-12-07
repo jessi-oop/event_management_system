@@ -78,6 +78,20 @@ Indexes: `(status, starts_at)` for the browse page.
 
 Unique index on `(event_id, user_id)`. Re-registering after cancelling flips the existing row back to `confirmed`.
 
+### audit_logs
+
+Append-only record of security-relevant and business-critical actions. No `updated_at`.
+
+| Column | Type | Notes |
+|---|---|---|
+| user_id | foreignId → users, nullable | who did it; `nullOnDelete()` so the log outlives the user; null for guests and system jobs |
+| action | string, indexed | dotted verb, for example `auth.login_failed`, `user.role_changed`, `event.published`, `registration.created` |
+| auditable_type / auditable_id | nullableMorphs | the record it was done to |
+| properties | json, nullable | extra detail, for example `{"from": "attendee", "to": "organizer"}`. Never passwords or tokens |
+| ip_address | string(45), nullable | |
+| user_agent | string, nullable | truncated to 255 |
+| created_at | timestamp, indexed | |
+
 ### Relationships
 
 - `User` hasMany `Event` (as `organizedEvents`, foreign key `organizer_id`), hasMany `EventRegistration`, belongsToMany `Event` through `event_registrations` (as `registeredEvents`).
@@ -105,7 +119,10 @@ app/
       Admin/UserController.php, Admin/EventController.php, Admin/CategoryController.php
     Requests/         StoreEventRequest, UpdateEventRequest, UpdateUserRoleRequest, ...
     Resources/        EventResource, etc., to shape Inertia props
-  Models/             User, Event, Category, EventRegistration
+  Models/             User, Event, Category, EventRegistration, AuditLog
+  Listeners/          LogAuthenticationEvents (login, failed login, lockout, logout, password reset)
+  Support/            AuditLogger (one place that writes audit_logs)
+  Http/Middleware/    AssignRequestId
   Policies/           EventPolicy, EventRegistrationPolicy, CategoryPolicy, UserPolicy
 database/
   factories/  migrations/  seeders/
@@ -137,6 +154,35 @@ tests/
 | `/admin/users` index + PATCH role | admin | manage users and roles |
 | `/admin/events` index, DELETE | admin | moderate any event |
 | `/admin/categories` resource | admin | manage categories |
+| GET `/admin/audit-logs` | admin | read-only audit log, filter by user, action and date |
+
+## Logging and auditing
+
+The app keeps two kinds of logs. They answer different questions.
+
+### 1. Application logs (files): "what went wrong, and where?"
+
+Laravel's logger (Monolog), configured in `config/logging.php`, for debugging and errors.
+
+- **Channels:** `LOG_CHANNEL=stack` with `LOG_STACK=daily` locally (one file per day in `storage/logs`, 14 days kept). In production log to `stderr` so the host collects them, or keep `daily`.
+- **Levels:** `error` for failures that need a fix, `warning` for suspicious but handled things (lockouts, a 403 on an admin route), `info` for key business events, `debug` for development only. Production runs at `LOG_LEVEL=info`.
+- **Context on every line:** the `AssignRequestId` middleware puts a `request_id` (and `user_id` when logged in) into Laravel's `Context` facade, so every log line from one request can be found together. The id is also sent back in an `X-Request-Id` header.
+- **Never log** passwords, tokens, session ids, full request bodies or personal data beyond the user id.
+- **Reading logs locally:** `php artisan pail` (already part of `composer run dev`) tails them live, with filters such as `--filter="auth"` or `--user=1`.
+- Unhandled exceptions are reported automatically. Tests use the `null` channel unless a test asserts on logs.
+
+### 2. Audit log (database): "who did what, and when?"
+
+The `audit_logs` table, for security and accountability. Admins can read it at `/admin/audit-logs`.
+
+- Written in one place, `App\Support\AuditLogger::log(string $action, ?Model $subject = null, array $properties = [])`. It fills in the user, IP and user agent from the current request.
+- Called from Actions and controllers right after the change succeeds, inside the same DB transaction when there is one, so a rolled-back change leaves no log row.
+- `LogAuthenticationEvents` listens to Laravel's `Login`, `Failed`, `Lockout`, `Logout` and `PasswordReset` events. Failed logins record the email that was tried, never the password.
+- What gets audited: auth events, role changes, event create / publish / cancel / delete, registration create / cancel, category changes, and any admin action on someone else's data.
+- `AuditLog` uses Laravel's `Prunable` trait to delete rows older than 365 days; the scheduler runs `model:prune` daily.
+- Rows are never updated or deleted by app code. There are no edit routes.
+
+**Decision:** a small hand-written audit logger instead of a package such as `spatie/laravel-activitylog`. It's about 50 lines, it's easy to learn from, and it only records what we choose. Switching to the package later is a data migration, not a rewrite.
 
 ## Security checklist
 
@@ -147,6 +193,7 @@ tests/
 - Inertia props trimmed with Resources. `online_url` only sent to registered attendees, the owner and admins.
 - Uploaded images validated (`image`, `max:2048`, mime types) and stored with generated names.
 - Production: `APP_DEBUG=false`, HTTPS, secure session cookies.
+- Security events (failed logins, lockouts, role changes, admin actions) are written to the audit log. Secrets never appear in either log.
 
 ## Later, for the SaaS step (not now)
 

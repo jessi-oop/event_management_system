@@ -52,7 +52,9 @@ Branch: `chore/laravel-foundation`
 - [ ] Add Larastan config (`phpstan.neon`, level 6 to start) if the kit didn't add one, and make `vendor/bin/phpstan analyse` pass.
 - [ ] Delete the starter kit's `.github/workflows/tests.yml` (our `ci.yml` already runs the same checks, see `docs/CI.md`). Push and check that all CI jobs run and pass instead of being skipped.
 - [ ] Add the three CI jobs as required status checks in the `main` ruleset (steps in `docs/CI.md`).
+- [ ] Logging setup: `LOG_STACK=daily` and `LOG_DAILY_DAYS=14` in `.env.example`; `AssignRequestId` middleware that adds `request_id` and `user_id` to the `Context` facade and returns an `X-Request-Id` header. Feature test that the header is present.
 - [ ] Rewrite `README.md`: what the app is, stack, setup steps, demo accounts.
+- [ ] Write the dev log: `docs/devlog/phase-01-laravel-foundation.md` (see `docs/devlog/README.md`).
 - [ ] Open PR, check CI is green, merge.
 
 **Done when:** a fresh clone can follow the README to a running app with working auth, and CI is green.
@@ -70,8 +72,11 @@ Branch: `feat/schema-and-roles`
 - [ ] Factories for all models, with states (`Event::factory()->published()`, `->draft()`, `->past()`, `->full()`; `User::factory()->admin()`, `->organizer()`).
 - [ ] `DatabaseSeeder`: one admin, two organizers, ten attendees, eight categories, about twenty events across states, and some registrations. Known demo logins (`admin@example.com` / `password`, etc.) listed in the README.
 - [ ] `Gate::before` for admins. Policies: `EventPolicy`, `EventRegistrationPolicy`, `CategoryPolicy`, `UserPolicy`.
-- [ ] Pest tests: every policy method for every role (dataset-driven), and model scopes.
+- [ ] Audit log: `audit_logs` migration, `AuditLog` model (Prunable, 365 days), `AuditLogger` service, `LogAuthenticationEvents` listener, daily `model:prune` in the scheduler.
+- [ ] Pest tests: every policy method for every role (dataset-driven), model scopes, and that login / failed login / lockout write audit rows without the password.
 - [ ] Check `php artisan migrate:fresh --seed` then `php artisan migrate:rollback --step=4` both work.
+
+- [ ] Write the dev log: `docs/devlog/phase-02-schema-and-roles.md`.
 
 **Done when:** schema migrates and rolls back cleanly, seeds give a usable demo, and policy tests pass.
 
@@ -92,7 +97,8 @@ Split into PRs if it gets big.
 - [ ] `Organizer\EventController` resource: list own events, create, edit, delete (soft), publish and cancel actions.
 - [ ] Cover image upload to the `public` disk (`php artisan storage:link`).
 - [ ] React pages with a shared `EventForm` component and server-side error display.
-- [ ] Feature tests: organizer CRUD on own events, 403 on others' events, attendee 403 on all of it.
+- [ ] Audit `event.created`, `event.updated`, `event.published`, `event.cancelled`, `event.deleted`.
+- [ ] Feature tests: organizer CRUD on own events, 403 on others' events, attendee 403 on all of it, and audit rows written.
 
 ### 3c. Registrations (`feat/registrations`)
 - [ ] `RegisterForEvent` action: transaction + `lockForUpdate()`, checks status, start date, capacity and duplicates. `CancelRegistration` action.
@@ -100,14 +106,19 @@ Split into PRs if it gets big.
 - [ ] Dashboard: attendees see "My upcoming events". Organizers see their events with registration counts.
 - [ ] Organizer attendee list per event.
 - [ ] Throttle the registration routes.
+- [ ] Audit `registration.created` and `registration.cancelled` inside the action's transaction.
 - [ ] Feature tests: capacity can't be exceeded, no double registration, can't register for draft/past/cancelled events, cancel then re-register works.
 
 ### 3d. Admin panel (`feat/admin-panel`)
 - [ ] `/admin/users`: list, search, change role (not your own).
 - [ ] `/admin/events`: list all events with filters, soft-delete any event.
 - [ ] `/admin/categories`: create, rename, delete.
+- [ ] `/admin/audit-logs`: read-only, paginated, filter by user, action and date range.
+- [ ] Audit `user.role_changed` (with from/to) and `category.*` changes.
 - [ ] Admin section in the sidebar, only shown to admins.
 - [ ] Feature tests: non-admins get 403 on every admin route.
+
+- [ ] Write the dev log: `docs/devlog/phase-03-event-features.md` (one file for the phase, a section per sub-PR).
 
 **Done when:** all three roles can do everything in the roles table in `AGENTS.md`, and nothing more.
 
@@ -120,6 +131,7 @@ Split into PRs if it gets big.
 - [ ] Tests for edge cases found while building. Aim for every controller action covered.
 - [ ] Deploy a live demo (for example Laravel Cloud or a small VPS with Forge), with seeded demo accounts.
 - [ ] README: screenshots or a short GIF, live demo link, architecture summary, "what I'd build next" (the SaaS list in `ARCHITECTURE.md`).
+- [ ] Write the dev log: `docs/devlog/phase-04-polish.md`.
 
 ---
 
