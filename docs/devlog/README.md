@@ -20,4 +20,4 @@ Decisions get a number (D-001, D-002, …) that keeps counting across phases, so
 
 | Phase | Entry | Key decisions |
 |---|---|---|
-| 0 | [Foundations](phase-00-foundations.md) | D-001 to D-007 |
+| 0 | [Foundations](phase-00-foundations.md) | D-001 to D-008 |

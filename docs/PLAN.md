@@ -8,7 +8,9 @@ The design these tasks build is in `docs/ARCHITECTURE.md`.
 
 ## Phase 0: Local setup (done by hand, once)
 
-Prerequisites on your machine: PHP 8.3+, Composer, Node 22+, Git, and the Laravel installer (`composer global require laravel/installer`). On Mac or Windows, [Laravel Herd](https://herd.laravel.com) installs PHP, Composer and the installer in one go.
+Prerequisites on your machine: PHP 8.3+ with the `pgsql` extension, Composer, Node 22+, Git, and the Laravel installer (`composer global require laravel/installer`). On Mac or Windows, [Laravel Herd](https://herd.laravel.com) installs PHP, Composer and the installer in one go.
+
+- [ ] Set up PostgreSQL 18 on the Ubuntu laptop, with the `ems` and `ems_testing` databases: follow `docs/POSTGRES_SETUP.md`.
 
 ```bash
 git clone https://github.com/jessi-oop/event_management_system.git
@@ -29,7 +31,8 @@ Branch: `chore/laravel-foundation`
   ```bash
   cd ..
   laravel new ems-scaffold
-  # choose: React starter kit, Laravel's built-in authentication, Pest, SQLite
+  # choose: React starter kit, Laravel's built-in authentication, Pest, PostgreSQL
+  # say NO when it offers to run the default migrations (we configure .env first)
   # say NO to Laravel Boost here; it's installed after the copy below
   cd event_management_system
   ```
@@ -43,7 +46,17 @@ Branch: `chore/laravel-foundation`
   rm -rf ../ems-scaffold
   ```
   (On Windows without rsync: copy everything except `.git` and `README.md` from `ems-scaffold` in Explorer.)
-- [ ] `composer install && npm install && php artisan key:generate && php artisan migrate`, then `composer run dev` and check register, login and logout in the browser.
+- [ ] Point Eloquent at Postgres. In `.env` **and** `.env.example` (without the real password):
+  ```dotenv
+  DB_CONNECTION=pgsql
+  DB_HOST=127.0.0.1        # or the laptop's Tailscale IP when coding from another machine
+  DB_PORT=5432
+  DB_DATABASE=ems
+  DB_USERNAME=ems
+  DB_PASSWORD=             # real password only in .env
+  ```
+  In `phpunit.xml`, replace the SQLite lines (`DB_CONNECTION=sqlite`, `DB_DATABASE=:memory:`) with `<env name="DB_CONNECTION" value="pgsql"/>` and `<env name="DB_DATABASE" value="ems_testing"/>`, so tests never touch the dev database.
+- [ ] `composer install && npm install && php artisan key:generate && php artisan migrate`. Check with `php artisan db:show` that it says PostgreSQL. Then `composer run dev` and check register, login and logout in the browser.
 - [ ] Install Laravel Boost so Claude gets Laravel docs search and schema tools over MCP. Boost only edits its own block inside `CLAUDE.md` / `AGENTS.md`, so our rules stay:
   ```bash
   composer require laravel/boost --dev
@@ -74,7 +87,7 @@ Branch: `feat/schema-and-roles`
 - [ ] `Gate::before` for admins. Policies: `EventPolicy`, `EventRegistrationPolicy`, `CategoryPolicy`, `UserPolicy`.
 - [ ] Audit log: `audit_logs` migration, `AuditLog` model (Prunable, 365 days), `AuditLogger` service, `LogAuthenticationEvents` listener, daily `model:prune` in the scheduler.
 - [ ] Pest tests: every policy method for every role (dataset-driven), model scopes, and that login / failed login / lockout write audit rows without the password.
-- [ ] Check `php artisan migrate:fresh --seed` then `php artisan migrate:rollback --step=4` both work.
+- [ ] Check `php artisan migrate:fresh --seed` then `php artisan migrate:rollback --step=4` both work on Postgres. Inspect the tables with `php artisan db:table events` or a GUI (DBeaver, TablePlus).
 
 - [ ] Write the dev log: `docs/devlog/phase-02-schema-and-roles.md`.
 

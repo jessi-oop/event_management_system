@@ -70,7 +70,7 @@ Nothing runs yet, so these are decisions about how security will work.
 - **Why:** three fixed roles don't need a permissions table. Policies are the Laravel way and easy to test.
 - **Trade-off:** per-organization roles for the SaaS will need a pivot table later (planned in `ARCHITECTURE.md`).
 
-### D-005: SQLite in development and tests
+### D-005: SQLite in development and tests (superseded by D-008)
 - **Why:** nothing to install, and tests run in memory and fast. Eloquent and migrations hide most database differences.
 - **Trade-off:** a few MySQL- or Postgres-specific behaviours won't be caught in tests. Can add a MySQL service to CI later.
 
@@ -83,6 +83,14 @@ Nothing runs yet, so these are decisions about how security will work.
 - **Alternatives:** file logs only; `spatie/laravel-activitylog`.
 - **Why:** file logs are for developers and rotate away. An audit trail of logins, role changes and admin actions needs to be queryable and kept for a year. Writing our own logger is small and teaches how it works.
 - **Trade-off:** we maintain it ourselves.
+
+### D-008: PostgreSQL everywhere, self-hosted for development
+- **Context:** the owner wants Postgres now, and to run the database server themselves on an Ubuntu laptop to learn server setup.
+- **Decision:** PostgreSQL 18 for local dev, tests (`ems_testing` database), CI (a Postgres service container) and production. Replaces D-005.
+- **Alternatives:** keep SQLite for dev and tests (simpler, but bugs that only happen on Postgres would slip through); run Postgres in Docker (easy to reset, but hides the server admin the owner wants to learn).
+- **Why:** dev, tests and production all behave the same. We can use Postgres features (`jsonb`, `inet`, full-text search). Running the server is a useful skill.
+- **Trade-off:** tests need a running Postgres and are a little slower than in-memory SQLite. The laptop has to be on and reachable to code.
+- **Security notes:** the app has its own `ems` role (not the superuser), passwords use `scram-sha-256`, and the port is only reachable over Tailscale. See `docs/POSTGRES_SETUP.md`.
 
 ## Logging and auditing
 
@@ -100,6 +108,7 @@ Designed in `docs/ARCHITECTURE.md` → "Logging and auditing". Request ids are a
 - **Inertia.js:** server-side routing with React pages. [Docs](https://inertiajs.com)
 - **OWASP Top 10:** the most common web app security risks. [Site](https://owasp.org/Top10/)
 - **GitHub Actions:** [Docs](https://docs.github.com/actions)
+- **PostgreSQL and Laravel:** [Laravel database config](https://laravel.com/docs/database), [PostgreSQL docs](https://www.postgresql.org/docs/18/), [pg_hba.conf](https://www.postgresql.org/docs/18/auth-pg-hba-conf.html)
 
 ## How to check it yourself
 

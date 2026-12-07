@@ -9,11 +9,11 @@ The workflow lives in `.github/workflows/ci.yml`. It runs on every pull request,
 | Detect Laravel app | Whether the Laravel app exists yet. If not, the other jobs are skipped. | — |
 | PHP lint & static analysis | Pint code style, Larastan | `vendor/bin/pint --test`, `vendor/bin/phpstan analyse` |
 | Frontend lint, types & build | JS/TS lint and format, TypeScript, production build | `npm run check`, `npm run types:check`, `npm run build` |
-| Tests (Pest) | The whole test suite on SQLite | `php artisan test` |
+| Tests (Pest) | The whole test suite on a PostgreSQL 18 service container | `php artisan test` |
 
 The three main jobs run in parallel, so a style error doesn't hide a failing test.
 
-Tests use SQLite (the `.env.example` default), so CI needs no database service. If production moves to MySQL or Postgres and you want tests to match, add a `services:` block to the `tests` job and set `DB_CONNECTION` and friends in its `env:`.
+The tests job starts a throwaway PostgreSQL 18 container (`services: postgres`) and points Laravel at it through the job's `env:` (`DB_CONNECTION=pgsql`, `DB_DATABASE=ems_testing`, and so on). Those environment variables win over `.env` and `phpunit.xml`, so CI never needs your real database or password. The container is deleted when the job ends.
 
 ## Before Phase 1
 

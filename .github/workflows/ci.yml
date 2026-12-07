@@ -100,6 +100,32 @@ jobs:
     needs: detect
     if: needs.detect.outputs.laravel == 'true'
     runs-on: ubuntu-latest
+
+    # A throwaway PostgreSQL 18 database, deleted when the job ends.
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: ems
+          POSTGRES_PASSWORD: ems_ci_password
+          POSTGRES_DB: ems_testing
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ems -d ems_testing"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    # These win over .env and phpunit.xml, so Eloquent talks to the container above.
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: ems_testing
+      DB_USERNAME: ems
+      DB_PASSWORD: ems_ci_password
+
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -108,6 +134,7 @@ jobs:
         with:
           php-version: ${{ env.PHP_VERSION }}
           tools: composer:v2
+          extensions: pdo_pgsql, pgsql
           coverage: none
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -119,6 +146,8 @@ jobs:
           cp .env.example .env
           php artisan key:generate
           npm ci
+      - name: Check the database connection
+        run: php artisan db:show
       # Inertia pages load the Vite manifest, so tests need built assets.
       - name: Build assets
         run: npm run build
