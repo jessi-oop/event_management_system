@@ -30,7 +30,7 @@ Read these before doing feature work:
 - **Auth:** the Laravel React starter kit's built-in auth (Laravel Fortify). Do not hand-roll auth.
 - **Frontend:** Inertia.js v3 + React 19 + TypeScript, Tailwind CSS v4, shadcn/ui-style components from the starter kit.
 - **Routes in TS:** Laravel Wayfinder (typed route helpers). Never hard-code URLs in React.
-- **Database:** SQLite for local dev and tests. MySQL or Postgres in production.
+- **Database:** PostgreSQL 18 everywhere: local dev (self-hosted on the owner's Ubuntu machine, see `docs/POSTGRES_SETUP.md`), tests, CI and production. Eloquent uses the `pgsql` connection. Tests use a separate `ems_testing` database.
 - **Tests:** Pest (feature tests first). **Quality:** Pint (PHP format), Larastan (static analysis), `tsc` and the kit's JS linter.
 
 > State at the time of writing: the repo still holds the old plain-PHP version. Phase 1 in `docs/PLAN.md` replaces it with the Laravel app. Until Phase 1 is merged, the commands below will not work.
@@ -48,7 +48,10 @@ npm run check               # JS/TS lint + format check (npm run check:fix to fi
 php artisan migrate         # apply migrations
 php artisan migrate:fresh --seed   # rebuild local DB with demo data
 php artisan migrate:rollback       # undo the last batch
+php artisan db:show                # check which database Eloquent is connected to
 ```
+
+PostgreSQL must be running and reachable (see `docs/POSTGRES_SETUP.md`) for migrations and tests.
 
 A task is done only when `php artisan test`, `vendor/bin/pint --test`, `vendor/bin/phpstan analyse` and `npm run types:check` all pass.
 
@@ -62,6 +65,8 @@ A task is done only when `php artisan test`, `vendor/bin/pint --test`, `vendor/b
 - Each model gets a factory. Seeders use factories.
 - Use backed PHP enums (`app/Enums`) for role and status columns, and cast them on the model.
 - No raw SQL unless Eloquent or the query builder can't do it, and then always with bindings.
+- Write for PostgreSQL: `jsonb` for JSON columns, `whereLike()` / `ILIKE` for case-insensitive search (Postgres `LIKE` is case-sensitive), `ipAddress()` for IPs. Don't assume MySQL behaviour such as case-insensitive comparisons or silent string truncation.
+- Never run migrations or tests against the dev database with the `postgres` superuser. The app connects as its own `ems` role.
 
 ### Security
 

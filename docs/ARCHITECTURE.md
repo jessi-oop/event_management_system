@@ -25,6 +25,8 @@ Guests can browse and view published events. Registering needs a verified email 
 
 ## Database schema
 
+PostgreSQL 18, accessed through Eloquent on the `pgsql` connection. Enum-like columns are `string` columns with PHP enum casts rather than Postgres `ENUM` types, so adding a value doesn't need an `ALTER TYPE` migration.
+
 All tables have `id` (bigint) and `created_at` / `updated_at` unless noted.
 
 ### users (from the starter kit, plus `role`)
@@ -87,8 +89,8 @@ Append-only record of security-relevant and business-critical actions. No `updat
 | user_id | foreignId → users, nullable | who did it; `nullOnDelete()` so the log outlives the user; null for guests and system jobs |
 | action | string, indexed | dotted verb, for example `auth.login_failed`, `user.role_changed`, `event.published`, `registration.created` |
 | auditable_type / auditable_id | nullableMorphs | the record it was done to |
-| properties | json, nullable | extra detail, for example `{"from": "attendee", "to": "organizer"}`. Never passwords or tokens |
-| ip_address | string(45), nullable | |
+| properties | jsonb, nullable | extra detail, for example `{"from": "attendee", "to": "organizer"}`. Never passwords or tokens |
+| ip_address | ipAddress (Postgres `inet`), nullable | |
 | user_agent | string, nullable | truncated to 255 |
 | created_at | timestamp, indexed | |
 
@@ -103,7 +105,7 @@ Append-only record of security-relevant and business-critical actions. No `updat
 - `Event::published()`: `status = published`.
 - `Event::upcoming()`: `starts_at > now()`.
 - `Event::ownedBy(User $user)`.
-- `Event::search(?string $term)`: `title` / `description` LIKE, for now. Swap for Laravel Scout later.
+- `Event::search(?string $term)`: case-insensitive `whereLike()` on `title` / `description` (`ILIKE` on Postgres), for now. Later: Postgres full-text search (`whereFullText()` with a GIN index) or Laravel Scout.
 
 ## Folder layout (Laravel conventions plus a few additions)
 
